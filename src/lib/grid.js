@@ -94,15 +94,15 @@ function grid() {
   };
 }
 grid();
-const WAIT_MS = 1500;
-const READY = Promise.race([
-  document.fonts.load(`16px ${STACK}`),
-  new Promise((r) => setTimeout(r, WAIT_MS)),
-]).then(() => {
-  if (document.fonts.check(`16px ${STACK}`)) measureFont();
-  grid();
-  document.documentElement.classList.remove("wait");
-});
+const READY = document.fonts
+  .load(`16px ${STACK}`)
+  .catch(() => {})
+  .then(() => {
+    if (document.fonts.check(`16px ${STACK}`)) measureFont();
+    grid();
+    document.documentElement.classList.remove("wait");
+    document.fonts.load(`700 16px ${STACK}`).catch(() => {});
+  });
 document.fonts.ready.then(() => {
   measureFont();
   grid();

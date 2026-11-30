@@ -1,6 +1,7 @@
 @font-face {
   font-family: "IBM Plex Mono";
   src: url(/fonts/IBMPlexMono-Regular-latin.woff2) format("woff2");
+  font-display: block;
 }
 #title {
   opacity: 1 !important;
