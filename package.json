@@ -14,7 +14,7 @@
     "sharp": "0.35.5"
   },
   "devDependencies": {
-    "@playform/compress": "0.2.5"
+    "@playform/compress": "0.2.6"
   },
   "engines": {
     "node": "22.x"
