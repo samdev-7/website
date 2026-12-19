@@ -1101,6 +1101,7 @@ const MONTHS = [
   "nov",
   "dec",
 ];
+const LIVE_S = 20 * 60;
 function setTime(t, off, live) {
   const d = new Date((t + off * 60) * 1000),
     h = d.getUTCHours(),
@@ -1121,7 +1122,7 @@ function setTime(t, off, live) {
     ":" +
     String(z % 60).padStart(2, "0");
   DAY = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
-  LIVE = !!live;
+  LIVE = !!live && Date.now() / 1000 - t < LIVE_S;
   const line = infoLines()[2],
     at = line.indexOf(dayText());
   document.getElementById("info-live").hidden = !LIVE;
@@ -2318,22 +2319,31 @@ addEventListener("resize", () => {
 
 const POLL_MS = (+location.search.match(/[?&]poll=(\d+)/)?.[1] || 120) * 1000;
 let NEXT = null;
-const CAPTURE_S = 200;
+const CAPTURE_S = 200,
+  LOOP_S = 6 * 3600;
 async function poll() {
   if (document.hidden || !FIRST) return;
   try {
     const f = await fetchLatest(null, AbortSignal.timeout(20000));
-    if (f.at > (NEXT || FIRST).at && f.cols === FC && f.rows === FR) NEXT = f;
+    const was = (NEXT || FIRST).at;
+    if ((f.at > was || was - f.at > LOOP_S) && f.cols === FC && f.rows === FR)
+      NEXT = f;
   } catch (e) {
     console.warn(`latest.bin: ${e.message}`);
   }
   if (!NEXT || !scrub.stats.end || scrub.playing || intro) return;
-  const live = !HIST.list || HIST.at === HIST.list.length;
+  const back = FIRST.at - NEXT.at > LOOP_S;
+  const live = !HIST.list || HIST.at === HIST.list.length || back;
   const jumped = HIST.list && NEXT.at - FIRST.at > 1.5 * CAPTURE_S;
-  if (HIST.list)
+  if (HIST.list && !back)
     HIST.list.push({ t: FIRST.at, off: FIRST.off, body: FIRST.body });
+  if (HIST.list && back) {
+    for (const f of HIST.list) f.abort?.abort();
+    HIST.list = [];
+    HIST.at = HIST.want = 0;
+  }
   Object.assign(FIRST, NEXT);
-  if (jumped)
+  if (jumped || back)
     fetchList(FIRST.at)
       .then(merge)
       .catch((e) => console.warn(`frames.bin: ${e.message}`));
